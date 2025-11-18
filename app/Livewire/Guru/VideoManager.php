@@ -35,41 +35,66 @@ class VideoManager extends Component
     }
 
     // Method untuk menyimpan video (dipanggil setelah file diupload via JS)
-    public function saveVideo()
-    {
-        $this->resetErrorBag(); // Reset error sebelumnya
+public function saveVideo()
+{
+    $this->resetErrorBag(); // Reset error sebelumnya
 
-        // Validasi title dan path file
-        $validated = $this->validate([
-            'title' => 'required|string|max:255',
-            'uploadedFilePath' => 'required|string', // Validasi path yang dikirim dari JS
-        ]);
+    $validated = $this->validate([
+        'title' => 'required|string|max:255',
+        'uploadedFilePath' => 'required|string', // Validasi path yang dikirim dari JS
+    ]);
 
-        // Buat record video baru
-        Video::create([
-            'title' => $validated['title'],
-            'video_path' => $validated['uploadedFilePath'], // Gunakan path dari JS
-        ]);
+    // Buat record video baru
+    Video::create([
+        'title' => $validated['title'],
+        'video_path' => $validated['uploadedFilePath'], // Gunakan path dari JS
+    ]);
 
-        // Reset form
-        $this->reset(['title', 'uploadedFilePath']); // Reset title dan path
-        $this->refreshVideos();
-        session()->flash('message', 'Video berhasil diunggah dan ditambahkan.');
-    }
+    // --- TAMBAHKAN INI ---
+    // Reset form input setelah sukses disimpan
+    $this->reset(['title', 'uploadedFilePath']); // Reset title dan path
+    // ----------------------
+
+    $this->refreshVideos();
+    session()->flash('message', 'Video berhasil diunggah dan ditambahkan. (Refresh halaman jika ingin menambahkan video lagi)');
+    $this->uploading = false; // Reset status upload
+    $this->uploadProgress = 0; // Reset progress
+}
 
     // Method untuk menghapus video
-    public function deleteVideo($id)
-    {
-        $video = Video::findOrFail($id);
+public function deleteVideo($id)
+{
+    $video = Video::find($id);
 
-        if (Storage::exists($video->video_path)) {
-            Storage::delete($video->video_path);
-        }
-
-        $video->delete();
-        $this->refreshVideos();
-        session()->flash('message', 'Video berhasil dihapus.');
+    if (!$video) {
+        session()->flash('message', "Video dengan ID $id tidak ditemukan.");
+        return;
     }
+
+    $path = $video->video_path; // Contoh: 'videos/nama_file.mp4'
+
+    if (!empty($path)) {
+        // Gunakan disk 'public' secara eksplisit
+        $disk = Storage::disk('public');
+
+        // Cek apakah file ada di disk 'public'
+        if ($disk->exists($path)) {
+            // Hapus file dari disk 'public'
+            $disk->delete($path);
+            // Tidak perlu cek apakah delete berhasil, karena jika gagal, biasanya akan ada exception
+        }
+        // Jika file tidak ditemukan, kita tetap lanjutkan ke penghapusan database
+    }
+
+    // Hapus record dari database
+    $video->delete();
+
+    // Refresh daftar video
+    $this->refreshVideos();
+
+    // Set flash message
+    session()->flash('message', "Video '{$video->title}' berhasil dihapus.");
+}
 
     public function render()
     {

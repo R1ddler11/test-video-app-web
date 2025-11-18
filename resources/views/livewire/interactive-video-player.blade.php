@@ -1,109 +1,116 @@
 <div x-data="videoPlayer()" x-init="init()">
-    <div class="container mt-4">
-        <h1 class="h3 mb-4">{{ $video->title ?? 'Memuat Video...' }}</h1>
+    <div class="container mx-auto p-4 max-w-7xl">
+        <h1 class="text-2xl font-bold mb-6">{{ $video->title ?? 'Memuat Video...' }}</h1>
 
-        <div class="row">
-            <div class="col-md-8">
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <div class="lg:col-span-2">
                 <!-- Video Element -->
-                <div class="video-wrapper">
-                    <video 
+                <div class="relative bg-black rounded-lg overflow-hidden shadow-lg">
+                    <video
                         x-ref="video"
-                        style="width: 100%; background: #000; border-radius: 8px;"
+                        class="w-full aspect-video bg-black"
                         preload="metadata"
                         @timeupdate="onTimeUpdate"
                         @loadedmetadata="onLoaded"
                         @ended="onEnded"
                     >
                         <source src="{{ Storage::url($video->video_path) }}" type="video/mp4">
-                        Browser Anda tidak mendukung video HTML5.
+                        Browser kamu tidak mendukung video HTML5.
                     </video>
                 </div>
 
                 <!-- Control Buttons -->
-                <div class="card mt-3">
-                    <div class="card-body">
-                        <div class="d-flex align-items-center justify-content-between mb-3">
-                            <div class="btn-group">
-                                <button @click="play()" class="btn btn-success text-white btn-lg">
-                                    ▶ Play
-                                </button>
-                                <button @click="pause()" class="btn btn-warning text-white btn-lg">
-                                    ⏸ Pause
-                                </button>
-                                <button @click="showRestartConfirm = true" class="btn btn-secondary text-white btn-lg">
-                                    🔄 Ulang
-                                </button>
-                            </div>
-                            
-                            <div class="text-muted">
-                                <strong x-text="timeDisplay"></strong>
-                            </div>
-                            
-                            <div class="d-flex align-items-center">
-                                <span class="me-2">🔊</span>
-                                <input 
-                                    type="range" 
-                                    class="form-range" 
-                                    min="0" 
-                                    max="100" 
-                                    x-model="volume"
-                                    @input="changeVolume()"
-                                    style="width: 100px;">
-                            </div>
+                <div class="bg-white shadow-md rounded-lg p-4 mt-4">
+                    <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+                        <!-- Tombol Kontrol -->
+                        <div class="flex space-x-2">
+                            <button @click="play()" class="bg-green-600 hover:bg-green-700 text-white font-bold py-2 px-4 rounded-md transition-colors duration-200">
+                                ▶ Play
+                            </button>
+                            <button @click="pause()" class="bg-yellow-500 hover:bg-yellow-600 text-white font-bold py-2 px-4 rounded-md transition-colors duration-200">
+                                ⏸ Pause
+                            </button>
+                            <button @click="showRestartConfirm = true" class="bg-gray-600 hover:bg-gray-700 text-white font-bold py-2 px-4 rounded-md transition-colors duration-200">
+                                🔄 Ulang
+                            </button>
                         </div>
 
-                        <!-- Progress Bar -->
-                        <div>
-                            <div class="progress" style="height: 10px;">
-                                <div 
-                                    class="progress-bar bg-success" 
-                                    :style="'width: ' + watchedPercent + '%'">
-                                </div>
-                            </div>
-                            <small class="text-muted">
-                                <span x-text="Math.round(watchedPercent)"></span>% ditonton
-                            </small>
+                        <!-- Display Waktu -->
+                        <div class="text-gray-700 font-mono">
+                            <strong x-text="timeDisplay"></strong>
                         </div>
+
+                        <!-- Kontrol Volume -->
+                        <div class="flex items-center space-x-2">
+                            <span class="text-gray-700">🔊</span>
+                            <input
+                                type="range"
+                                class="w-24 accent-blue-600"
+                                min="0"
+                                max="100"
+                                x-model="volume"
+                                @input="changeVolume()"
+                            >
+                        </div>
+                    </div>
+
+                    <!-- Progress Bar -->
+                    <div class="mt-4">
+                        <div class="w-full bg-gray-200 rounded-full h-1.5">
+                            <div
+                                class="bg-green-600 h-1.5 rounded-full"
+                                :style="{ width: watchedPercent + '%' }"
+                            ></div>
+                        </div>
+                        <small class="text-gray-500 mt-1 block">
+                            <span x-text="Math.round(watchedPercent)"></span>% ditonton
+                        </small>
                     </div>
                 </div>
 
-                <div class="alert alert-info mt-3">
-                    <strong>📌 Petunjuk:</strong> Video akan berhenti otomatis saat ada pertanyaan. Jawab pertanyaan untuk melanjutkan.
+                <div class="bg-blue-50 border border-blue-200 text-blue-700 px-4 py-3 rounded-lg mt-4">
+                    <strong class="font-medium">📌 Petunjuk:</strong> Video akan berhenti otomatis saat ada pertanyaan. Jawab pertanyaan untuk melanjutkan.
                 </div>
             </div>
 
-            <div class="col-md-4">
+            <div class="lg:col-span-1">
                 <!-- Score Card -->
-                <div class="card mb-3">
-                    <div class="card-body text-center">
-                        <h6 class="card-subtitle mb-2 text-muted">🎯 Skor</h6>
-                        <div class="display-4 text-primary fw-bold">
-                            {{ $score }} / {{ $totalQuestions }}
-                        </div>
+                <div class="bg-white shadow-md rounded-lg p-4 mb-6">
+                    <h6 class="text-sm font-semibold text-gray-500 mb-1">🎯 Skor</h6>
+                    <div class="text-4xl font-bold text-blue-600">
+                        {{ $score }} / {{ $totalQuestions }}
                     </div>
                 </div>
 
                 <!-- Question List -->
-                <div class="card">
-                    <div class="card-header bg-primary text-white">
-                        <h5 class="mb-0">📋 Daftar Pertanyaan</h5>
+                <div class="bg-white shadow-md rounded-lg overflow-hidden">
+                    <div class="bg-blue-600 text-white p-3">
+                        <h5 class="text-lg font-semibold mb-0">📋 Daftar Pertanyaan</h5>
                     </div>
-                    <div class="card-body">
-                        @foreach($questions as $q)
-                            <div class="d-flex justify-content-between align-items-start p-2 mb-2 border rounded">
-                                <div class="flex-grow-1">
-                                    <span class="badge bg-primary">{{ $q->time_seconds }}s</span>
-                                    <div class="small mt-1">{{ Str::limit($q->question_text, 40) }}</div>
+                    <div class="p-3">
+                        @forelse($questions as $q)
+                            <div class="flex justify-between items-start p-2 mb-2 border border-gray-200 rounded">
+                                <div class="flex-grow">
+                                    <span class="inline-block bg-blue-100 text-blue-800 text-xs font-semibold px-2.5 py-0.5 rounded">
+                                        {{ $q->time_seconds }}s
+                                    </span>
+                                    <div class="text-sm text-gray-600 mt-1">{{ Str::limit($q->question_text, 40) }}</div>
                                 </div>
                                 <div>
                                     @if(in_array($q->id, $answeredQuestions))
-                                        <span class="badge bg-success">✓</span>
+                                        <span class="inline-block bg-green-100 text-green-800 text-xs font-semibold px-2 py-1 rounded-full">
+                                            ✓
+                                        </span>
                                     @else
-                                        <span class="badge bg-secondary">•</span>
+                                        <span class="inline-block bg-gray-100 text-gray-800 text-xs font-semibold px-2 py-1 rounded-full">
+                                            •
+                                        </span>
                                     @endif
                                 </div>
                             </div>
-                        @endforeach
+                        @empty
+                            <p class="text-gray-500 text-sm">Tidak ada pertanyaan untuk video ini.</p>
+                        @endforelse
                     </div>
                 </div>
             </div>
@@ -112,45 +119,65 @@
 
     <!-- Question Modal -->
     @if($isQuestionVisible && $currentQuestion)
-        <div class="modal-backdrop fade show"></div>
-        <div class="modal fade show d-block" style="z-index: 9999;">
-            <div class="modal-dialog modal-dialog-centered modal-lg">
-                <div class="modal-content">
-                    <div class="modal-header bg-primary text-white">
-                        <h5 class="modal-title">⏸ Pertanyaan</h5>
-                    </div>
-                    <div class="modal-body p-4">
-                        <h4 class="mb-4">{{ $currentQuestion->question_text }}</h4>
-                        
-                        <div class="d-grid gap-3">
-                            @php
-                                $options = is_array($currentQuestion->options) 
-                                    ? $currentQuestion->options 
-                                    : json_decode($currentQuestion->options ?? '[]', true);
-                            @endphp
-                            
-                            @foreach($options as $index => $option)
-                                <button
-                                    wire:click="selectAnswer({{ $index }})"
-                                    class="btn btn-lg text-start {{ $showFeedback ? ($index === $currentQuestion->correct_option_index ? 'btn-success' : ($index === $userAnswer ? 'btn-danger' : 'btn-outline-secondary')) : 'btn-outline-primary' }}"
-                                    @if($showFeedback) disabled @endif
-                                >
-                                    <strong>{{ chr(65 + $index) }}.</strong> {{ $option }}
-                                </button>
-                            @endforeach
-                        </div>
+        <!-- Backdrop -->
+        <div class="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-4"></div>
+        <!-- Modal -->
+        <div class="fixed inset-0 z-50 flex items-center justify-center p-4">
+            <div class="bg-white rounded-xl shadow-xl w-full max-w-2xl max-h-[90vh] overflow-y-auto">
+                <div class="bg-blue-600 text-white p-4 rounded-t-xl">
+                    <h5 class="text-xl font-bold mb-0">⏸ Pertanyaan</h5>
+                </div>
+                <div class="p-6">
+                    <h4 class="text-lg font-semibold mb-4">{{ $currentQuestion->question_text }}</h4>
 
-                        @if($showFeedback)
-                            <div class="alert {{ $userAnswer === $currentQuestion->correct_option_index ? 'alert-success' : 'alert-danger' }} mt-4 text-center">
-                                <strong>{{ $feedback }}</strong>
-                            </div>
-                            <div class="text-center mt-3">
-                                <button wire:click="hideQuestion" class="btn btn-primary btn-lg px-5">
-                                    ▶ Lanjutkan Video
-                                </button>
-                            </div>
-                        @endif
+                    <div class="space-y-3">
+                        @php
+                            $options = is_array($currentQuestion->options)
+                                ? $currentQuestion->options
+                                : json_decode($currentQuestion->options ?? '[]', true);
+                        @endphp
+
+                        @foreach($options as $index => $option)
+                            <button
+                                wire:click="selectAnswer({{ $index }})"
+                                class="w-full text-left p-3 border rounded-lg transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-opacity-50
+                                       @if($showFeedback)
+                                           @if($index === $currentQuestion->correct_option_index)
+                                               bg-green-100 border-green-500 text-green-800
+                                           @elseif($index === $userAnswer && $index !== $currentQuestion->correct_option_index)
+                                               bg-red-100 border-red-500 text-red-800
+                                           @else
+                                               bg-gray-100 border-gray-300 text-gray-800
+                                           @endif
+                                       @else
+                                           bg-gray-50 hover:bg-gray-100 border-gray-300 text-gray-800
+                                       @endif"
+                                @if($showFeedback) disabled @endif
+                            >
+                                <strong>{{ chr(65 + $index) }}.</strong> {{ $option }}
+                            </button>
+                        @endforeach
                     </div>
+
+                    @if($showFeedback)
+                        <div class="mt-4 p-4 rounded-lg text-center font-semibold
+                                    @if($userAnswer === $currentQuestion->correct_option_index)
+                                        bg-green-100 text-green-800
+                                    @else
+                                        bg-red-100 text-red-800
+                                    @endif"
+                        >
+                            <strong>{{ $feedback }}</strong>
+                        </div>
+                        <div class="mt-4 text-center">
+                            <button
+                                wire:click="hideQuestion"
+                                class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-6 rounded-md transition-colors duration-200"
+                            >
+                                ▶ Lanjutkan Video
+                            </button>
+                        </div>
+                    @endif
                 </div>
             </div>
         </div>
@@ -159,22 +186,22 @@
     <!-- Restart Confirmation Modal -->
     <template x-if="showRestartConfirm">
         <div>
-            <div class="modal-backdrop fade show" style="z-index: 10000;"></div>
-            <div class="modal fade show d-block" style="z-index: 10001;">
-                <div class="modal-dialog modal-dialog-centered">
-                    <div class="modal-content">
-                        <div class="modal-header bg-warning text-dark">
-                            <h5 class="modal-title">🔄 Konfirmasi Ulang</h5>
-                        </div>
-                        <div class="modal-body text-center">
-                            <p class="lead">Yakin ingin mengulang video?</p>
-                            <p>Semua progress akan hilang.</p>
-                        </div>
-                        <div class="modal-footer justify-content-center">
-                            <button @click="showRestartConfirm = false" class="btn btn-secondary btn-lg">
+            <!-- Backdrop -->
+            <div class="fixed inset-0 bg-black bg-opacity-50 z-[60]"></div>
+            <!-- Modal -->
+            <div class="fixed inset-0 z-[61] flex items-center justify-center p-4">
+                <div class="bg-white rounded-xl shadow-xl w-full max-w-md">
+                    <div class="bg-yellow-500 text-white p-4 rounded-t-xl">
+                        <h5 class="text-lg font-bold mb-0">🔄 Konfirmasi Ulang</h5>
+                    </div>
+                    <div class="p-6">
+                        <p class="text-lg text-center mb-4">Yakin ingin mengulang video?</p>
+                        <p class="text-center text-gray-600 mb-6">Semua progress akan hilang.</p>
+                        <div class="flex justify-center space-x-4">
+                            <button @click="showRestartConfirm = false" class="bg-gray-500 hover:bg-gray-600 text-white font-bold py-2 px-6 rounded-md transition-colors duration-200">
                                 Batal
                             </button>
-                            <button @click="confirmRestart()" class="btn btn-danger btn-lg">
+                            <button @click="confirmRestart()" class="bg-red-600 hover:bg-red-700 text-white font-bold py-2 px-6 rounded-md transition-colors duration-200">
                                 Ya, Ulang
                             </button>
                         </div>
@@ -186,25 +213,29 @@
 
     <!-- Completion Modal -->
     @if($quizCompleted)
-        <div class="modal-backdrop fade show"></div>
-        <div class="modal fade show d-block" style="z-index: 10000;">
-            <div class="modal-dialog modal-dialog-centered">
-                <div class="modal-content">
-                    <div class="modal-body text-center p-5">
-                        <h2 class="mb-3">🎉 Selamat!</h2>
-                        <p class="lead">Semua pertanyaan telah terjawab</p>
-                        <div class="display-1 text-primary my-4 fw-bold">
-                            {{ $score }} / {{ $totalQuestions }}
-                        </div>
-                        <div class="d-flex gap-3 justify-content-center mt-4">
-                            <button wire:click="resetQuiz" class="btn btn-success btn-lg">
-                                🔄 Main Ulang
-                            </button>
-                            <button wire:click="$set('quizCompleted', false)" class="btn btn-secondary btn-lg">
-                                ✓ Selesai
-                            </button>
-                        </div>
-                    </div>
+        <!-- Backdrop -->
+        <div class="fixed inset-0 bg-black bg-opacity-50 z-[70] flex items-center justify-center p-4"></div>
+        <!-- Modal -->
+        <div class="fixed inset-0 z-[71] flex items-center justify-center p-4">
+            <div class="bg-white rounded-xl shadow-xl w-full max-w-md p-8 text-center">
+                <h2 class="text-3xl font-bold text-green-600 mb-2">🎉 Selamat!</h2>
+                <p class="text-lg text-gray-700 mb-6">Semua pertanyaan telah terjawab</p>
+                <div class="text-6xl font-bold text-blue-600 my-6">
+                    {{ $score }} / {{ $totalQuestions }}
+                </div>
+                <div class="flex justify-center gap-4">
+                    <button
+                        wire:click="resetQuiz"
+                        class="bg-green-600 hover:bg-green-700 text-white font-bold py-3 px-6 rounded-lg transition-colors duration-200"
+                    >
+                        🔄 Main Ulang
+                    </button>
+                    <button
+                        wire:click="$set('quizCompleted', false)"
+                        class="bg-gray-600 hover:bg-gray-700 text-white font-bold py-3 px-6 rounded-lg transition-colors duration-200"
+                    >
+                        ✓ Selesai
+                    </button>
                 </div>
             </div>
         </div>
@@ -353,13 +384,10 @@
         }
     </script>
 
-    @push('styles')
     <style>
-        .video-wrapper {
-            background: #000;
-            border-radius: 8px;
-            overflow: hidden;
+        /* Jika kamu ingin menyesuaikan gaya video player lebih lanjut */
+        .aspect-video {
+            aspect-ratio: 16 / 9; /* Atur rasio aspek video */
         }
     </style>
-    @endpush
 </div>
